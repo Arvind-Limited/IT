@@ -158,6 +158,8 @@ tbody tr:hover{background:#f8fafc}
 .qgrid .dup{border:0;background:none;color:var(--bl);cursor:pointer;font-size:14px;padding:0 4px}
 .phase{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--sf2);border:1px solid var(--bd);border-radius:var(--r);padding:8px 12px;margin-bottom:10px;font-size:12px}
 .phase[hidden]{display:none}
+#sum-table tr.sc-hide{display:none}
+.sc-tog{display:inline-block;width:14px;color:var(--bl)}
 #f-grid.amt-only th:nth-child(4),#f-grid.amt-only td:nth-child(4),#f-grid.amt-only th:nth-child(6),#f-grid.amt-only td:nth-child(6),#f-grid.amt-only th:nth-child(7),#f-grid.amt-only td:nth-child(7),#f-grid.amt-only th:nth-child(8),#f-grid.amt-only td:nth-child(8){display:none}
 #f-grid.amt-only .g-rate{min-width:140px}
 #f-grid.unit-only th:nth-child(4),#f-grid.unit-only td:nth-child(4),#f-grid.unit-only th:nth-child(7),#f-grid.unit-only td:nth-child(7),#f-grid.unit-only th:nth-child(8),#f-grid.unit-only td:nth-child(8){display:none}
@@ -192,6 +194,7 @@ document.write('<scr'+'ipt src="https://alcdn.msauth.net/browser/2.38.0/js/msal-
     <div class="sec">Overview</div>
     <div class="nav on" id="nav-sum" onclick="go('summary',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 19h16"/><path d="M8 15v-4M12 15V8M16 15v-6"/></svg>Summary</div>
     <div class="nav" onclick="go('dash',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard</div>
+    <div class="nav adm-only" id="nav-alloc" onclick="go('alloc',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg>Allocations</div>
     <div class="sec">Master Data</div>
     <div class="nav" id="nav-dm" onclick="go('depts',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="10" x2="9" y2="20"/></svg>Departments</div>
     <div class="nav" id="nav-em" onclick="go('master',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>Expense master</div>
@@ -230,6 +233,13 @@ document.write('<scr'+'ipt src="https://alcdn.msauth.net/browser/2.38.0/js/msal-
     <div class="content">
 
       <!-- DASHBOARD -->
+      <!-- ALLOCATIONS (admin) -->
+      <div class="page" id="page-alloc">
+        <div class="info-box" style="font-size:11px;margin-bottom:10px">Corporate allocation and Group allocation are entered here by Admin, per year, without a department. They appear below Gross Cost in the Summary (Net Cost = Gross Cost − Corporate allocation − Group allocation). Amounts in &#x20B9; lakhs.</div>
+        <div class="tw"><table><thead><tr><th>Year</th><th style="text-align:right">Corporate allocation (&#x20B9;L)</th><th style="text-align:right">Group allocation (&#x20B9;L)</th></tr></thead><tbody id="t-alloc"></tbody></table></div>
+        <div style="margin-top:10px;text-align:right"><button class="btn btn-p" onclick="saveAlloc()">Save allocations</button></div>
+      </div>
+
       <!-- SUMMARY -->
       <div class="page on" id="page-summary">
         <div id="sum-scope" class="info-box" style="font-size:11px;margin-bottom:10px"></div>
@@ -337,7 +347,7 @@ document.write('<scr'+'ipt src="https://alcdn.msauth.net/browser/2.38.0/js/msal-
           <div class="info-box" style="flex:1;margin-right:12px;font-size:11px">Salary is budgeted from headcount: Salary = previous-year CTC &times; (1 + increment %) for existing staff (annual CTC pro-rated by months for new positions), plus variable pay as an amount. Total budget = Salary + Variable pay. Previous-year budget is the CTC without the increment.</div>
           <div style="display:flex;gap:6px"><button class="btn adm-only" onclick="xlTemplate('hcup')">&#x2B07; Upload template</button><button class="btn adm-only" onclick="xlPick('hcup')">&#x2B06; Upload Excel</button><button class="btn" onclick="exportHC()">&#x2B07; Export to Excel</button><button class="btn btn-p" id="btn-hc" onclick="openModal('hc')">+ Add headcount</button></div>
         </div>
-        <div class="tw"><table><thead><tr><th>Department</th><th>Entity</th><th>Category</th><th>Type</th><th style="text-align:right">HC</th><th style="text-align:right">Prev year CTC (&#x20B9;)</th><th>Incr. %</th><th>Months</th><th style="text-align:right">Salary (&#x20B9;L)</th><th style="text-align:right">Variable pay (&#x20B9;L)</th><th style="text-align:right">Total (&#x20B9;L)</th><th style="text-align:right">Prev FY (&#x20B9;L)</th><th>Status</th><th>Updated by</th><th>Actions</th></tr></thead><tbody id="t-hc"></tbody><tfoot id="t-hc-foot"></tfoot></table></div>
+        <div class="tw"><table><thead><tr><th>Department</th><th>Entity</th><th>Segment</th><th>Category</th><th>Type</th><th style="text-align:right">HC</th><th style="text-align:right">Fixed (&#x20B9;)</th><th style="text-align:right">Variable pay (&#x20B9;)</th><th style="text-align:right">Retention (&#x20B9;)</th><th style="text-align:right">Total (&#x20B9;)</th><th>Increment %</th><th style="text-align:right">Total after incr. (&#x20B9;)</th><th style="text-align:right">Fixed after incr. (&#x20B9;)</th><th style="text-align:right">Variable pay after incr. (&#x20B9;)</th><th>Status</th><th>Updated by</th><th>Actions</th></tr></thead><tbody id="t-hc"></tbody><tfoot id="t-hc-foot"></tfoot></table></div>
       </div>
 
       <!-- APPROVALS -->
@@ -751,7 +761,7 @@ async function loadAllData(){
   STATE.hcMissing = hc===null;
   STATE.hc = (hc||[]).map(r=>({ id:r.Id, budgetId:r.BudgetID, year:r.BudgetYear, owner:r.ITOwner, group:r.GroupName||'Salary', sub:r.SubGroup||'', activity:r.ActivityName||'',
     payer:payerNorm(r.Payer), method:r.DistMethod, overrides:r.Overrides?JSON.parse(r.Overrides):{}, prevBudget:Number(r.PrevBudget||0), curBudget:Number(r.CurBudget||0),
-    forDept:(r.ForDepartment||'').trim(), cat:r.HCCategory||'Existing', htype:r.HCType||'Employee', band:r.Band||'', hcount:Number(r.Headcount||0), ctc:Number(r.MonthlyCTC||0),
+    forDept:(r.ForDepartment||'').trim(), seg:r.Segment||'', fixedRs:Number(r.FixedRs??r.MonthlyCTC??0), vpRs:Number(r.VariablePayRs||0), retRs:Number(r.RetentionRs||0), cat:r.HCCategory||'Existing', htype:r.HCType||'Employee', band:r.Band||'', hcount:Number(r.Headcount||0), ctc:Number(r.MonthlyCTC||0),
     vpPct:Number(r.VPPercent||0), incPct:Number(r.IncrementPercent||0), months:Number(r.Months||12), salAmt:Number(r.SalaryAmount||0), vpAmt:Number(r.VPAmount||0),
     ...wfFields(r) }));
   STATE.masterMissing = master===null; STATE.ratesMissing = rates===null;
@@ -804,8 +814,9 @@ async function loadAllData(){
 
   const ay = config.find(c=>c.ConfigKey==='ActiveYear');
   const by = config.find(c=>c.ConfigKey==='BudgetYears');
-  if(ay) STATE.activeYear = ay.ConfigValue;
+  if(ay){ STATE.mainYear = ay.ConfigValue; if(!isRefYear(STATE.activeYear)) STATE.activeYear = ay.ConfigValue; } // an admin working in an Actual / Estimate year stays there
   if(by) try { STATE.budgetYears = JSON.parse(by.ConfigValue); } catch(e){}
+  const al = config.find(c=>c.ConfigKey==='Allocations'); STATE.alloc={}; if(al) try { STATE.alloc = JSON.parse(al.ConfigValue)||{}; } catch(e){}
 
   setSynced();
 }
@@ -858,10 +869,12 @@ function setSyncErr(){ const d=document.getElementById('sync-dot'); d.className=
 // ═══════════════════════════════════════════════════════
 function buildYearSelector(){
   const sel = document.getElementById('year-sel');
-  sel.innerHTML = STATE.budgetYears.map(y=>`<option${y===STATE.activeYear?' selected':''}>${y}</option>`).join('');
+  const L=visYears(); if(!L.includes(STATE.activeYear)&&L.length) STATE.activeYear=L.filter(y=>!isRefYear(y)).slice(-1)[0]||L[0];
+  sel.innerHTML = L.map(y=>`<option${y===STATE.activeYear?' selected':''}>${y}</option>`).join('');
 }
 async function onYearChange(){
-  STATE.activeYear = document.getElementById('year-sel').value;
+  if(isRefYear(document.getElementById('year-sel').value)){ STATE.activeYear=document.getElementById('year-sel').value; renderAll(); showToast('Entering '+STATE.activeYear+' figures (Admin only). Lines are saved as Approved.'); return; }
+  STATE.activeYear = document.getElementById('year-sel').value; STATE.mainYear = STATE.activeYear;
   await updateConfig('ActiveYear', STATE.activeYear);
   renderAll();
 }
@@ -983,9 +996,9 @@ function switchTab(tab, el){
     const grand=all.reduce((a,r)=>a+r.curBudget,0);
     const rows=Object.entries(map).sort((a,b)=>(b[1].op+b[1].cp)-(a[1].op+a[1].cp));
     const lbl=tab==='dept'?'Department':'Status';
-    document.getElementById('summary-table').innerHTML=`<div class="tw"><table><thead><tr><th>${lbl}</th><th>OPEX (&#x20B9;L)</th><th>CAPEX (&#x20B9;L)</th><th>Total ${esc(STATE.activeYear)} (&#x20B9;L)</th>${tab==='dept'?yth(P):''}${tab==='dept'?`<th>Change vs ${esc(P[0].y||'prev.')}</th>`:''}<th>% of budget</th><th>Lines</th></tr></thead><tbody>
-      ${rows.length?rows.map(([k,v])=>{const t=v.op+v.cp, p=pv(k);return `<tr><td style="font-weight:500">${tab==='dept'?`<span class="dept-tag">${esc(k)}</span>`:stBadge(k)}</td><td style="text-align:right">&#x20B9;${fmt(v.op)}</td><td style="text-align:right">&#x20B9;${fmt(v.cp)}</td><td style="text-align:right;font-weight:600">&#x20B9;${fmt(t)}</td>${tab==='dept'?p.map(x=>`<td style="text-align:right;color:var(--tx2)">${x==null?'—':'&#x20B9;'+fmt(x)}</td>`).join('')+`<td>${chg(t,p[0]||0)}</td>`:''}<td>${pct(t,grand)}</td><td>${v.n}</td></tr>`}).join(''):'<tr><td colspan="9"><div class="empty">No budget lines for this year</div></td></tr>'}
-      <tr style="background:var(--bll)"><td><strong>TOTAL</strong></td><td style="text-align:right;font-weight:700">&#x20B9;${fmt(opex.reduce((a,r)=>a+r.curBudget,0))}</td><td style="text-align:right;font-weight:700">&#x20B9;${fmt(visibleItems('capex').reduce((a,r)=>a+r.curBudget,0))}</td><td style="text-align:right;font-weight:700">&#x20B9;${fmt(grand)}</td>${tab==='dept'?ytd(P,null,true)+`<td>${chg(grand,P[0].y?ysum(P[0].opex)+ysum(P[0].capex):0)}</td>`:''}<td>100%</td><td>${all.length}</td></tr>
+    document.getElementById('summary-table').innerHTML=`<div class="tw"><table><thead><tr><th>${lbl}</th><th>OPEX (&#x20B9;L)</th><th>CAPEX (&#x20B9;L)</th><th>Total ${esc(STATE.activeYear)} (&#x20B9;L)</th>${tab==='dept'?yth(P):''}${tab==='dept'?`<th>Change vs ${esc(P[1].y?P[1].y+' Budget':'prev.')}</th>`:''}<th>% of budget</th><th>Lines</th></tr></thead><tbody>
+      ${rows.length?rows.map(([k,v])=>{const t=v.op+v.cp, p=pv(k);return `<tr><td style="font-weight:500">${tab==='dept'?`<span class="dept-tag">${esc(k)}</span>`:stBadge(k)}</td><td style="text-align:right">&#x20B9;${fmt(v.op)}</td><td style="text-align:right">&#x20B9;${fmt(v.cp)}</td><td style="text-align:right;font-weight:600">&#x20B9;${fmt(t)}</td>${tab==='dept'?p.map(x=>`<td style="text-align:right;color:var(--tx2)">${x==null?'—':'&#x20B9;'+fmt(x)}</td>`).join('')+`<td>${chg(t,p[1]||0)}</td>`:''}<td>${pct(t,grand)}</td><td>${v.n}</td></tr>`}).join(''):'<tr><td colspan="9"><div class="empty">No budget lines for this year</div></td></tr>'}
+      <tr style="background:var(--bll)"><td><strong>TOTAL</strong></td><td style="text-align:right;font-weight:700">&#x20B9;${fmt(opex.reduce((a,r)=>a+r.curBudget,0))}</td><td style="text-align:right;font-weight:700">&#x20B9;${fmt(visibleItems('capex').reduce((a,r)=>a+r.curBudget,0))}</td><td style="text-align:right;font-weight:700">&#x20B9;${fmt(grand)}</td>${tab==='dept'?ytd(P,null,true)+`<td>${chg(grand,P[1].y?ysum(P[1].opex)+ysum(P[1].capex):0)}</td>`:''}<td>100%</td><td>${all.length}</td></tr>
     </tbody></table></div>`;
     return;
   }
@@ -1027,11 +1040,14 @@ function switchTab(tab, el){
 }
 
 /* ---------- Budget summary (portal format, Rs crore, current FY + two previous FYs) ---------- */
-let SUMTAB='overall';
-function sumYears(){ const y0=STATE.activeYear, y1=prevYearOf(y0), y2=y1?prevYearOf(y1):''; return [y2,y1,y0]; }
+let SUMTAB='overall', SCOPEN=false;
+// Summary columns: FY-2 Actual | FY-1 Budget | FY-1 Estimate | current Budget
+function sumYears(){ const y0=isRefYear(STATE.activeYear)?(STATE.mainYear||baseYear(STATE.activeYear)):STATE.activeYear, y1=prevYearOf(y0), y2=y1?prevYearOf(y1):''; return [y2?y2+' Actual':'',y1,y1?y1+' Estimate':'',y0]; }
+function sumLabel(y){ return !y?'':/Actual$/.test(y)?'Actual':/Estimate$/.test(y)?'Estimate':'Budget'; }
+function allocOf(y){ const a=(STATE.alloc||{})[y]||{}; return {corp:Number(a.corp||0),grp:Number(a.grp||0)}; }
 function linesOf(type,y){ return y?(STATE[type]||[]).filter(r=>r.year===y).filter(canSeeLine).filter(r=>!STATE.deptFilter||r.dept===STATE.deptFilter):[]; }
 function sumBuckets(y){
-  const b={emp:0,cons:0,func:0,sal:0,vp:0,consAmt:0,dir:0,alloc:0,et:{},dFunc:{},dSal:{}};
+  const b={emp:0,cons:0,func:0,sal:0,vp:0,consAmt:0,dir:0,alloc:allocOf(y).corp,grp:allocOf(y).grp,et:{},dFunc:{},dSal:{}};
   const add=(o,k,v)=>{o[k]=(o[k]||0)+v;};
   linesOf('hc',y).forEach(r=>{ const fd=r.forDept||r.dept;
     if(r.htype==='Consultant'){ b.cons+=r.hcount; b.consAmt+=r.curBudget; add(b.dSal,fd,r.curBudget); }
@@ -1049,26 +1065,27 @@ function sumBuckets(y){
   return b;
 }
 function sumData(){
-  const ys=sumYears(), B=ys.map(y=>y?sumBuckets(y):null), cur=B[2];
-  // previous FY not loaded as lines yet: fall back to the Prev FY amounts captured on current-year lines
+  const ys=sumYears(), B=ys.map(y=>y?sumBuckets(y):null), L=ys.length-1, cur=B[L];
+  // previous FY budget not loaded as lines yet: fall back to the Prev FY amounts captured on current-year lines
   if(B[1]&&!linesOf('opex',ys[1]).length&&!linesOf('hc',ys[1]).length){
     const f=sumBuckets('__none__'); const add=(o,k,v)=>{o[k]=(o[k]||0)+v;};
-    linesOf('hc',ys[2]).forEach(r=>{ if(r.htype==='Consultant') f.consAmt+=r.prevBudget; else f.sal+=r.prevBudget; add(f.dSal,r.forDept||r.dept,r.prevBudget); });
-    linesOf('opex',ys[2]).forEach(r=>{ const n=norm(natureOf(r)), v=r.prevBudget; if(!v) return;
+    linesOf('hc',ys[L]).forEach(r=>{ if(r.htype==='Consultant') f.consAmt+=r.prevBudget; else f.sal+=r.prevBudget; add(f.dSal,r.forDept||r.dept,r.prevBudget); });
+    linesOf('opex',ys[L]).forEach(r=>{ const n=norm(natureOf(r)), v=r.prevBudget; if(!v) return;
       if(norm(r.group)==='corporate allocation'||n==='recovered'){ f.alloc+=v; return; } if(n==='directors cost'){ f.dir+=v; return; }
       if(n==='salary'||n==='variable pay'){ f.sal+=v; add(f.dSal,r.dept,v); return; }
       f.func+=v; add(f.et,r.group||'(none)',v); const d=f.dFunc[r.dept]=f.dFunc[r.dept]||{tot:0,own:0,biz:0}; d.tot+=v; r.payer==='Business'?d.biz+=v:d.own+=v; });
-    f._fromPrev=true; B[1]=f;
+    f.alloc=allocOf(ys[1]).corp; f.grp=allocOf(ys[1]).grp; f._fromPrev=true; B[1]=f;
   }
   return {ys,B,cur};
 }
 const crs=v=>v==null?'—':(v/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
-function sumHead(ys,first,extra){ return `<thead><tr><th style="min-width:240px">${first}</th>${ys.map((y,i)=>`<th style="text-align:right" data-x="${y?esc(y)+' Budget':'—'}">${y?esc(y):'—'}<div style="font-weight:400;font-size:10px">${i<2?'Budget (prev.)':'Budget'}</div></th>`).join('')}${extra||''}</tr></thead>`; }
+function sumTh(y){ const b=baseYear(y), l=sumLabel(y); return `<th style="text-align:right" data-x="${y?esc(b+' '+l):'—'}">${y?esc(b):'—'}<div style="font-weight:400;font-size:10px">${l}</div></th>`; }
+function sumHead(ys,first,extra){ return `<thead><tr><th style="min-width:240px">${first}</th>${ys.map(sumTh).join('')}${extra||''}</tr></thead>`; }
 function renderSummary(){
   const el=document.getElementById('sum-table'); if(!el||!CU) return;
-  const {ys,B}=sumData();
+  const {ys,B}=sumData(), L=ys.length-1;
   const all=isAdmin()||isCFO()||isFPA()||isBUHead();
-  document.getElementById('sum-scope').innerHTML=`<strong>${all?'All departments':'Your departments: '+esc(myDepts().join(', '))}</strong>${STATE.deptFilter?' · filtered to '+esc(STATE.deptFilter):''} · Amounts in <strong>Rs crore</strong> · ${esc(ys[2])} budget with the two previous years' budgets${B[1]&&B[1]._fromPrev?` (${esc(ys[1])} taken from the Prev FY amounts on ${esc(ys[2])} lines, as no ${esc(ys[1])} lines are loaded)`:''}${!ys[0]?' · add the earlier year with <strong>+ Year</strong> to show a second previous year':''}`;
+  document.getElementById('sum-scope').innerHTML=`<strong>${all?'All departments':'Your departments: '+esc(myDepts().join(', '))}</strong>${STATE.deptFilter?' · filtered to '+esc(STATE.deptFilter):''} · Amounts in <strong>Rs crore</strong> · ${esc(ys[L])} budget against ${esc(ys[0]||'FY-2 Actual')}, ${esc(ys[1]||'FY-1')} Budget and ${esc(ys[2]||'FY-1 Estimate')}${B[1]&&B[1]._fromPrev?` (${esc(ys[1])} budget taken from the Prev FY amounts on ${esc(ys[L])} lines)`:''}`;
   const v=(b,f)=>b?f(b):null, row=(lbl,f,cls,fmt)=>`<tr class="${cls||''}"><td>${lbl}</td>${B.map(b=>`<td style="text-align:right">${b?(fmt||crs)(f(b)):'—'}</td>`).join('')}</tr>`;
   const hc=x=>x==null?'—':Math.round(x).toLocaleString('en-IN');
   let h='';
@@ -1076,10 +1093,12 @@ function renderSummary(){
     const sc=b=>b.sal+b.vp+b.consAmt, gross=b=>b.func+sc(b)+b.dir;
     h=`<table>${sumHead(ys,'Particulars (Rs Crs)')}<tbody>
       ${row('Employee',b=>b.emp,'',hc)}${row('Consultant',b=>b.cons,'',hc)}${row('<strong>Total Head Count</strong>',b=>b.emp+b.cons,'nat-h',hc)}
-      <tr><td colspan="4" style="padding:4px"></td></tr>
-      ${row('Functional Cost',b=>b.func)}${row('Salary',b=>b.sal)}${row('Variable Pay',b=>b.vp)}${row('Consultant',b=>b.consAmt)}
-      ${row('<strong>Salary Cost</strong>',sc,'nat-h')}${row('Directors Cost',b=>b.dir)}${row('<strong>Gross Cost</strong>',gross,'nat-h')}
-      ${row('Corporate allocation',b=>b.alloc)}${row('<strong>Net Cost</strong>',b=>gross(b)-b.alloc,'nat-t')}</tbody></table>`;
+      <tr><td colspan="${ys.length+1}" style="padding:4px"></td></tr>
+      ${row('<strong>Functional Cost</strong>',b=>b.func,'nat-h')}
+      ${row(`<span class="sc-tog" onclick="SCOPEN=!SCOPEN;renderSummary()" style="cursor:pointer" title="Show / hide the break-up">${SCOPEN?'▾':'▸'}</span> <strong>Salary Cost</strong>`,sc,'nat-h')}
+      ${['Salary','Variable Pay','Consultant'].map((l,i)=>row('&nbsp;&nbsp;&nbsp;&nbsp;'+l,[b=>b.sal,b=>b.vp,b=>b.consAmt][i],'sc-sub'+(SCOPEN?'':' sc-hide'))).join('')}
+      ${row('Directors Cost',b=>b.dir)}${row('<strong>Gross Cost</strong>',gross,'nat-h')}
+      ${row('Corporate allocation',b=>b.alloc)}${row('Group allocation',b=>b.grp)}${row('<strong>Net Cost</strong>',b=>gross(b)-b.alloc-b.grp,'nat-t')}</tbody></table>`;
   } else if(SUMTAB==='etype'){
     const ORDER=['Professional and Consulting','Repairs & Maintenance','Printing & Stationery Expense','Travel','Software Expense','Advertisement Expense','Business Promotion Expense','Subscription&Communication','Employee Welfare Expense','Conveyance expenses','Property Taxes','Rent','Training Expense','Security, Housekeeping and Labour charges','Recruitment Expense','Office expenses','Insurance Expense','Director expenses','CSR'];
     const ets=[...ORDER,...uniq(B.flatMap(b=>b?Object.keys(b.et):[])).filter(e=>!ORDER.includes(e))];
@@ -1094,13 +1113,25 @@ function renderSummary(){
     const depts=uniq([...B.flatMap(b=>b?Object.keys(fn?b.dFunc:b.dSal):[]),...(isAdmin()||isCFO()||isFPA()||isBUHead()?activeDepts().map(d=>d.name):myDepts())]).filter(d=>!STATE.deptFilter||d===STATE.deptFilter);
     const val=(b,d)=>!b?null:fn?((b.dFunc[d]||{}).tot||0):(b.dSal[d]||0);
     const hod=d=>{const x=deptByName(d);return x?(x.hodName||x.head||''):'';};
-    const extra=fn?`<th style="text-align:right" data-x="Own Dept. ${esc(ys[2])}">Own Dept.<div style="font-weight:400;font-size:10px">${esc(ys[2])}</div></th><th style="text-align:right" data-x="Business ${esc(ys[2])}">Business<div style="font-weight:400;font-size:10px">${esc(ys[2])}</div></th>`:'';
+    const extra=fn?`<th style="text-align:right" data-x="Own Dept. ${esc(ys[L])}">Own Dept.<div style="font-weight:400;font-size:10px">${esc(ys[L])}</div></th><th style="text-align:right" data-x="Business ${esc(ys[L])}">Business<div style="font-weight:400;font-size:10px">${esc(ys[L])}</div></th>`:'';
     const tot=i=>B[i]?depts.reduce((a,d)=>a+(val(B[i],d)||0),0):null;
-    h=`<table><thead><tr><th>Function name</th><th>HOD</th>${ys.map((y,i)=>`<th style="text-align:right" data-x="${y?esc(y)+' Budget':'—'}">${y?esc(y):'—'}<div style="font-weight:400;font-size:10px">${i<2?'Budget (prev.)':'Budget'}</div></th>`).join('')}${extra}</tr></thead><tbody>
-      ${depts.map(d=>`<tr><td><span class="dept-tag">${esc(d)}</span></td><td style="font-size:11px">${esc(hod(d))}</td>${B.map(b=>`<td style="text-align:right">${b?crs(val(b,d)):'—'}</td>`).join('')}${fn?`<td style="text-align:right">${crs((B[2].dFunc[d]||{}).own||0)}</td><td style="text-align:right">${crs((B[2].dFunc[d]||{}).biz||0)}</td>`:''}</tr>`).join('')}
-      <tr class="nat-t"><td><strong>Total</strong></td><td></td>${[0,1,2].map(i=>`<td style="text-align:right">${crs(tot(i))}</td>`).join('')}${fn?`<td style="text-align:right">${crs(depts.reduce((a,d)=>a+((B[2].dFunc[d]||{}).own||0),0))}</td><td style="text-align:right">${crs(depts.reduce((a,d)=>a+((B[2].dFunc[d]||{}).biz||0),0))}</td>`:''}</tr></tbody></table>`;
+    h=`<table><thead><tr><th>Function name</th><th>HOD</th>${ys.map(sumTh).join('')}${extra}</tr></thead><tbody>
+      ${depts.map(d=>`<tr><td><span class="dept-tag">${esc(d)}</span></td><td style="font-size:11px">${esc(hod(d))}</td>${B.map(b=>`<td style="text-align:right">${b?crs(val(b,d)):'—'}</td>`).join('')}${fn?`<td style="text-align:right">${crs((B[L].dFunc[d]||{}).own||0)}</td><td style="text-align:right">${crs((B[L].dFunc[d]||{}).biz||0)}</td>`:''}</tr>`).join('')}
+      <tr class="nat-t"><td><strong>Total</strong></td><td></td>${ys.map((y,i)=>`<td style="text-align:right">${crs(tot(i))}</td>`).join('')}${fn?`<td style="text-align:right">${crs(depts.reduce((a,d)=>a+((B[L].dFunc[d]||{}).own||0),0))}</td><td style="text-align:right">${crs(depts.reduce((a,d)=>a+((B[L].dFunc[d]||{}).biz||0),0))}</td>`:''}</tr></tbody></table>`;
   }
   el.innerHTML=`<div class="tw">${h}</div>`;
+}
+function renderAlloc(){
+  const tb=document.getElementById('t-alloc'); if(!tb) return;
+  const ys=STATE.budgetYears.slice().sort((a,b)=>baseYear(a).localeCompare(baseYear(b))||a.length-b.length);
+  tb.innerHTML=ys.map(y=>{const a=allocOf(y);return `<tr><td><strong>${esc(baseYear(y))}</strong> <span class="badge b-gr">${sumLabel(y)}</span></td>
+    <td style="text-align:right"><input class="al-c" data-y="${esc(y)}" type="number" step="0.01" value="${a.corp||''}" placeholder="0" style="width:140px;text-align:right"></td>
+    <td style="text-align:right"><input class="al-g" data-y="${esc(y)}" type="number" step="0.01" value="${a.grp||''}" placeholder="0" style="width:140px;text-align:right"></td></tr>`;}).join('');
+}
+async function saveAlloc(){
+  if(!isAdmin()) return;
+  const o={}; document.querySelectorAll('#t-alloc tr').forEach(tr=>{const c=tr.querySelector('.al-c'), g=tr.querySelector('.al-g'); const cv=parseFloat(c.value)||0, gvv=parseFloat(g.value)||0; if(cv||gvv) o[c.dataset.y]={corp:cv,grp:gvv};});
+  setSyncing(); try{ await updateConfig('Allocations',JSON.stringify(o)); STATE.alloc=o; setSynced(); renderSummary(); showToast('Allocations saved.'); }catch(e){ setSyncErr(); showToast('Error: '+e.message); }
 }
 function sumTab(t,el){ SUMTAB=t; document.querySelectorAll('#page-summary .tab').forEach(x=>x.classList.remove('on')); if(el) el.classList.add('on'); renderSummary(); }
 async function exportSumPage(){
@@ -1407,7 +1438,7 @@ function methodOpts(type,sel){ const L=type==='capex'?METHODS:['SAP','HR','MANUA
 const PAYERS=['IT','Business'];
 function req(l){return `${l}<span class="req">*</span>`}
 function selOpts(arr,sel){return arr.map(v=>`<option value="${v}"${v===sel?' selected':''}>${v}</option>`).join('')}
-function yearOpts(sel){return STATE.budgetYears.map(y=>`<option${y===sel?' selected':''}>${y}</option>`).join('')}
+function yearOpts(sel){return visYears().map(y=>`<option${y===sel?' selected':''}>${y}</option>`).join('')}
 function ownerField(sel){
   if(isAdmin()){
     const known=uniq([...STATE.users.filter(u=>u.active).map(u=>u.name),...STATE.users.map(u=>u.ownerName),...STATE.opex.map(r=>r.owner),...STATE.hc.map(r=>r.owner),...STATE.capex.map(r=>r.owner)]);
@@ -1637,7 +1668,7 @@ function clearSel(){
 // ═══════════════════════════════════════════════════════
 //  NAV & UTILS
 // ═══════════════════════════════════════════════════════
-const PG={summary:'Budget summary',hc:'Headcount & salary',approvals:'Approvals',depts:'Department master',master:'Expense master',rates:'Rates & units',dash:'Dashboard',users:'User Management',entities:'Entities & HR/SAP users',opex:'OPEX budget',capex:'CAPEX budget',dist:'Distribution table',edit:'Entity budget edit',audit:'Audit log'};
+const PG={alloc:'Corporate & Group allocation',summary:'Budget summary',hc:'Headcount & salary',approvals:'Approvals',depts:'Department master',master:'Expense master',rates:'Rates & units',dash:'Dashboard',users:'User Management',entities:'Entities & HR/SAP users',opex:'OPEX budget',capex:'CAPEX budget',dist:'Distribution table',edit:'Entity budget edit',audit:'Audit log'};
 function go(id,el){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
   document.querySelectorAll('.nav').forEach(n=>n.classList.remove('on'));
@@ -1660,6 +1691,7 @@ function go(id,el){
   if(id==='rates') renderRates();
   if(id==='dist') renderDist();
   if(id==='summary') renderSummary();
+  if(id==='alloc') renderAlloc();
 }
 function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000)}
 document.getElementById('ov').addEventListener('click',function(e){if(e.target===this)closeModal()});
@@ -1767,7 +1799,7 @@ function wfSaveFields(type,id){
   const dept=gv('f-dept')||myDept();
   const existing=id?STATE[type].find(r=>r.id===id):null;
   let status;
-  if(!needsApproval(dept)) status=ST.ok;
+  if(isRefYear(gv('f-year'))||!needsApproval(dept)) status=ST.ok;
   else if(!existing) status=ST.draft;
   else if(isAdmin()) status=existing.status;
   else status=existing.status===ST.ret?ST.ret:ST.draft;
@@ -1970,7 +2002,7 @@ function deptListOf(m){ return String(m.dept||'').replace(/^all except\s*:/i,'')
 function masterApplies(m,dept){ if(!m.dept) return true; const L=deptListOf(m).some(x=>norm(x)===norm(dept)); return deptExcl(m)?!L:L; }
 function masterFor(dept){ const el=etLevel(dept);
   return STATE.master.filter(m=>m.active!==false&&!isHCItem(m)&&(!!m.level===el)&&masterApplies(m,dept)); }
-function rateFor(fy,et,sg,item){ return STATE.rates.find(r=>norm(r.fy)===norm(fy)&&norm(r.et)===norm(et)&&norm(r.sg)===norm(sg)&&norm(r.item)===norm(item)); }
+function rateFor(fy,et,sg,item){ fy=baseYear(fy); return STATE.rates.find(r=>norm(r.fy)===norm(fy)&&norm(r.et)===norm(et)&&norm(r.sg)===norm(sg)&&norm(r.item)===norm(item)); }
 function fmtR(n){ return Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2}); }
 function qtyRate(r){
   if(r.qty==null||r.rate==null||(r.unit==='Lump sum'&&r.qty===1&&(r.persons||1)===1&&(r.factor||1)===1)) return '<span style="color:var(--tx3)">Amount</span>';
@@ -2327,14 +2359,14 @@ function hcReport(list){
 function reportOpex(){ return [...visibleItems('opex'),...hcReport()]; }
 // previous budget years for the dashboard: FY-1 and FY-2 (FY-1 falls back to Prev FY amounts on current lines when no FY-1 lines are loaded)
 function dashPrev(){
-  const y1=prevYearOf(STATE.activeYear), y2=y1?prevYearOf(y1):'';
+  const ys=sumYears().slice(0,3);
   const set=y=>({opex:[...linesOf('opex',y),...hcReport(linesOf('hc',y))],capex:linesOf('capex',y)});
-  const P=[{y:y1,...(y1?set(y1):{opex:[],capex:[]})},{y:y2,...(y2?set(y2):{opex:[],capex:[]})}];
-  if(y1&&!P[0].opex.length&&!P[0].capex.length){ const fb=a=>a.filter(r=>r.prevBudget).map(r=>({...r,curBudget:r.prevBudget})); P[0].opex=fb(reportOpex()); P[0].capex=fb(visibleItems('capex')); P[0].fb=true; }
-  return P;
+  const P=ys.map(y=>({y,...(y?set(y):{opex:[],capex:[]})}));
+  if(P[1].y&&!P[1].opex.length&&!P[1].capex.length){ const fb=a=>a.filter(r=>r.prevBudget).map(r=>({...r,curBudget:r.prevBudget})); P[1].opex=fb(reportOpex()); P[1].capex=fb(visibleItems('capex')); P[1].fb=true; }
+  return P; // [FY-2 Actual, FY-1 Budget, FY-1 Estimate]; changes are measured against P[1]
 }
 const ysum=(a,f)=>a.filter(f||(()=>true)).reduce((x,r)=>x+r.curBudget,0);
-function yth(P){ return P.map(p=>`<th style="text-align:right;color:var(--tx2)" data-x="${p.y?esc(p.y)+' (Rs L)':'—'}">${p.y?esc(p.y):'—'} (&#x20B9;L)${p.fb?'<div style="font-weight:400;font-size:10px">from Prev FY</div>':''}</th>`).join(''); }
+function yth(P){ return P.map(p=>`<th style="text-align:right;color:var(--tx2)" data-x="${p.y?esc(p.y)+' (Rs L)':'—'}">${p.y?esc(baseYear(p.y))+' '+sumLabel(p.y):'—'} (&#x20B9;L)${p.fb?'<div style="font-weight:400;font-size:10px">from Prev FY</div>':''}</th>`).join(''); }
 function ytd(P,f,bold){ return P.map(p=>`<td style="text-align:right;color:var(--tx2)${bold?';font-weight:700':''}">${p.y?'&#x20B9;'+fmt(ysum(p.opex,f)+ysum(p.capex,f)):'—'}</td>`).join(''); }
 function ytdOpex(P,f,bold){ return P.map(p=>`<td style="text-align:right;color:var(--tx2)${bold?';font-weight:700':''}">${p.y?'&#x20B9;'+fmt(ysum(p.opex,f)):'—'}</td>`).join(''); }
 function renderNatureTab(){
@@ -2343,105 +2375,90 @@ function renderNatureTab(){
                 ['(B) Directors cost',r=>norm(natureOf(r))==='directors cost'],
                 ['(C) Functional cost',r=>!['salary','variable pay','recovered','directors cost'].includes(norm(natureOf(r)))]];
   const row=(label,arr,cls,f,cx)=>{const cur=arr.reduce((a,r)=>a+r.curBudget,0), pv=P.map(p=>p.y?ysum(cx?p.capex:p.opex,f):null), q=[0,1,2,3].map(i=>arr.reduce((a,r)=>a+qOf(r)[i],0));
-    return `<tr class="${cls||''}"><td>${label}</td>${[pv[1],pv[0]].map(v=>`<td style="text-align:right;color:var(--tx2)">${v==null?'—':'&#x20B9;'+fmt(v)}</td>`).join('')}<td style="text-align:right;font-weight:600">&#x20B9;${fmt(cur)}</td><td>${chg(cur,pv[0]||0)}</td>${q.map(x=>`<td style="text-align:right">&#x20B9;${fmt(x)}</td>`).join('')}<td style="text-align:right">${arr.length}</td></tr>`;};
+    return `<tr class="${cls||''}"><td>${label}</td>${pv.map(v=>`<td style="text-align:right;color:var(--tx2)">${v==null?'—':'&#x20B9;'+fmt(v)}</td>`).join('')}<td style="text-align:right;font-weight:600">&#x20B9;${fmt(cur)}</td><td>${chg(cur,pv[1]||0)}</td>${q.map(x=>`<td style="text-align:right">&#x20B9;${fmt(x)}</td>`).join('')}<td style="text-align:right">${arr.length}</td></tr>`;};
   let h='';
   blocks.forEach(([lbl,f])=>{ const arr=L.filter(f); h+=row(`<strong>${lbl}</strong>`,arr,'nat-h',f);
     const by={}; [...arr,...P.flatMap(p=>p.opex.filter(f))].forEach(r=>{by[r.group]=by[r.group]||[];}); arr.forEach(r=>by[r.group].push(r));
     Object.keys(by).sort((a,b)=>by[b].reduce((x,r)=>x+r.curBudget,0)-by[a].reduce((x,r)=>x+r.curBudget,0)).forEach(k=>{h+=row('&nbsp;&nbsp;&nbsp;'+esc(k),by[k],'',r=>f(r)&&r.group===k);}); });
   h+=row('<strong>(D) Total gross cost (A+B+C)</strong>',L,'nat-t');
   const cx=visibleItems('capex'); if(cx.length||P.some(p=>p.capex.length)) h+=row('<strong>CAPEX</strong> (separate)',cx,'nat-h',null,true);
-  document.getElementById('summary-table').innerHTML=`<div class="tw"><table><thead><tr><th>Particulars</th>${yth([P[1],P[0]])}<th style="text-align:right" data-x="${esc(STATE.activeYear)} (Rs L)">${esc(STATE.activeYear)} (&#x20B9;L)</th><th>Change vs ${esc(P[0].y||'prev.')}</th><th style="text-align:right">Q1</th><th style="text-align:right">Q2</th><th style="text-align:right">Q3</th><th style="text-align:right">Q4</th><th style="text-align:right">Lines</th></tr></thead><tbody>${h}</tbody></table></div>`;
+  document.getElementById('summary-table').innerHTML=`<div class="tw"><table><thead><tr><th>Particulars</th>${yth(P)}<th style="text-align:right" data-x="${esc(STATE.activeYear)} (Rs L)">${esc(STATE.activeYear)} (&#x20B9;L)</th><th>Change vs ${esc(P[1].y?P[1].y+' Budget':'prev.')}</th><th style="text-align:right">Q1</th><th style="text-align:right">Q2</th><th style="text-align:right">Q3</th><th style="text-align:right">Q4</th><th style="text-align:right">Lines</th></tr></thead><tbody>${h}</tbody></table></div>`;
 }
 
 /* ---------- Headcount & salary ---------- */
+// Inputs per line: Fixed, Variable pay, Retention (current, Rs) and Increment %.
+// Total = Fixed + VP + Retention; Fixed' = Fixed x (1+inc); VP' = VP x (1+inc); Total after increment = Fixed' + VP' + Retention
 function hcAmounts(x){
-  // Salary = previous-year CTC + increment (existing) or annual CTC pro-rated by months (new); VP is an amount; Total = Salary + VP
-  const ex=x.cat==='Existing';
-  const sal=(x.ctc||0)*(ex?(1+(x.incPct||0)/100):Math.min(12,x.months||0)/12)/100000;
-  const vp=x.htype==='Employee'?(x.vpRs||0)/100000:0;
-  const r6=v=>Math.round(v*1e6)/1e6;
-  return {total:r6(sal+vp),sal:r6(sal),vp:r6(vp),prev:r6(ex?(x.ctc||0)/100000:0)};
+  const k=1+(x.incPct||0)/100, F1=x.fixed*k, V1=x.vp*k, r6=v=>Math.round(v*1e6)/1e6;
+  return {tot0:x.fixed+x.vp+x.ret, F1, V1, tot1:F1+V1+x.ret,
+    sal:r6((F1+x.ret)/1e5), vpL:r6(V1/1e5), total:r6((F1+V1+x.ret)/1e5), prev:r6((x.fixed+x.vp+x.ret)/1e5)};
 }
+function hcHomeDept(d){ return d&&d.dept&&isHRDept(d.dept)?d.dept:(hrDepts().find(x=>x===myDept())||hrDepts()[0]||myDept()); }
 function hcForm(d){
-  const dept=d.dept||(hrDepts().find(x=>x===myDept())||hrDepts()[0]||myDept());
+  const home=hcHomeDept(d), cc=(deptCCs(home)[0]||{}).cc||'';
   const o=(arr,v)=>arr.map(a=>`<option${a===v?' selected':''}>${a}</option>`).join('');
-  return `<div class="fgrid3">
+  const money=(id,lbl,v)=>`<div class="fg"><label>${lbl}</label><input id="${id}" type="number" min="0" step="1" value="${v||v===0?v:''}" oninput="hcCalc()" placeholder="0"></div>`;
+  return `<input type="hidden" id="f-dept" value="${esc(d.dept||home)}"><input type="hidden" id="f-cc" value="${esc(d.cc||cc)}"><input type="hidden" id="f-payer" value="${esc(d.payer||PAYER_OWN)}">
+  <div class="fgrid3">
     <div class="fg"><label>${req('Budget year')}</label><select id="f-year">${yearOpts(d.year||STATE.activeYear)}</select></div>
-    <div class="fg"><label>${req('Department')}</label>${deptField(d.dept||dept,hrDepts)}</div>
-    <div class="fg"><label>${req('Cost center')}</label><select id="f-cc" onchange="apprPreview()">${ccOpts(dept,d.cc)}</select></div>
-    <div class="fg"><label>Approver (from master)</label><div id="f-appr" class="appr-box">—</div></div>
-    <div class="fg" id="g-entity"${entityApplies(dept)?'':' style="display:none"'}><label>${req('Entity')}</label>${entityField(entityApplies(dept)?d.entity:'')}</div>
-    <div class="fg"><label>${req('Owner')}</label>${ownerField(d.owner)}</div>
-    <div class="fg"><label>${req('For Whom')}</label><select id="f-payer">${payerOpts(dept,d.payer)}</select></div>
-    <div class="fg" id="g-method"${usesDist(dept)?'':' style="display:none"'}><label>${req('Distribution method')}</label><select id="f-method"${d.entity?' disabled':''} onchange="manualShow()"><option value="" disabled${!d.method||d.method==='N/A'?' selected':''}>— select —</option>${methodOpts('hc',d.method)}</select></div>
-    <div class="fg"><label>${req('For department')}</label><select id="f-hfor"><option value="" disabled${!d.forDept?' selected':''}>— whose salary is this —</option>${activeDepts().map(x=>`<option${x.name===d.forDept?' selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
-    <div class="fg"><label>${req('Category')}</label><select id="f-hcat" onchange="hcCalc()">${o(['Existing','New'],d.cat||'Existing')}</select></div>
-    <div class="fg"><label>${req('Type')}</label><select id="f-htype" onchange="hcCalc()">${o(['Employee','Consultant','Trainee'],d.htype||'Employee')}</select></div>
-    <div class="fg"><label>${req('Headcount')}</label><input id="f-hcnt" type="number" min="0" step="1" value="${d.hcount??''}" oninput="hcCalc()"></div>
-    <div class="fg"><label id="l-hctc">${req('Previous year CTC — total amount (₹)')}</label><input id="f-hctc" type="number" min="0" step="1" value="${d.ctc??''}" oninput="hcCalc()" placeholder="Total for all heads in this line"></div>
-    <div class="fg" id="g-hinc"><label>Increment %</label><input id="f-hinc" type="number" min="0" max="100" step="0.1" value="${d.incPct??''}" oninput="hcCalc()" placeholder="0"></div>
-    <div class="fg" id="g-hvp"><label>Variable pay — amount (₹)</label><input id="f-hvp" type="number" min="0" step="1" value="${d.vpAmt?Math.round(d.vpAmt*100000):''}" oninput="hcCalc()" placeholder="0"></div>
-    <div class="fg" id="g-hmon"><label>${req('Months in the year')}</label><input id="f-hmon" type="number" min="0" max="12" step="0.5" value="${d.months??12}" oninput="hcCalc()"></div>
+    <div class="fg"><label>${req('Department')}</label><select id="f-hfor"><option value="" disabled${!d.forDept?' selected':''}>— select —</option>${activeDepts().map(x=>`<option${x.name===d.forDept?' selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
+    <div class="fg"><label>${req('Entity')}</label>${entityField(d.entity)}</div>
+    <div class="fg"><label>${req('Segment')}</label><select id="f-hseg"><option value="" disabled${!d.seg?' selected':''}>— select —</option>${o(['Corporate','Non Corporate'],d.seg)}</select></div>
+    <div class="fg"><label>${req('Category')}</label><select id="f-hcat">${o(['Existing','New'],d.cat||'Existing')}</select></div>
+    <div class="fg"><label>${req('Type')}</label><select id="f-htype">${o(['Employee','Consultant','Trainee'],d.htype||'Employee')}</select></div>
+    <div class="fg"><label>${req('Head count (HC)')}</label><input id="f-hcnt" type="number" min="0" step="1" value="${d.hcount??''}"></div>
+    ${money('f-hfix',req('Fixed (₹)'),d.fixedRs)}
+    ${money('f-hvp','Variable pay (₹)',d.vpRs)}
+    ${money('f-hret','Retention (₹)',d.retRs)}
+    <div class="fg"><label>Increment (%)</label><input id="f-hinc" type="number" min="0" max="100" step="0.1" value="${d.incPct??''}" oninput="hcCalc()" placeholder="0"></div>
   </div>
-  ${manualBlock(d)}
-  <div class="hc-calc"><div>Previous year<b id="hc-prev">₹0.00L</b></div><div>Salary<b id="hc-sal">₹0.00L</b></div><div>Variable pay<b id="hc-vp">₹0.00L</b></div><div>Total budget<b id="hc-total" data-v="0">₹0.00L</b></div><div id="hc-formula" style="align-self:center;color:var(--tx2)"></div></div>
-  ${phaseBlock(d)}
-  <div class="fg"><label>Justification</label><textarea id="f-just" rows="2" placeholder="Needed for new positions or more than 10% above last year">${esc(d.just||'')}</textarea></div>
+  <div class="hc-calc"><div>Total<b id="hc-prev">₹0</b></div><div>Fixed (after increment)<b id="hc-sal">₹0</b></div><div>Variable pay (after increment)<b id="hc-vp">₹0</b></div><div>Total (after increment)<b id="hc-total" data-v="0">₹0</b></div><div id="hc-formula" style="align-self:center;color:var(--tx2)"></div></div>
   ${statusNote(d)}`;
 }
 function hcVals(){
   const g=i=>document.getElementById(i).value, n=i=>parseFloat(g(i))||0;
-  return {cat:g('f-hcat'),htype:g('f-htype'),hcount:n('f-hcnt'),ctc:n('f-hctc'),vpRs:n('f-hvp'),incPct:n('f-hinc'),months:n('f-hmon')};
+  return {forDept:g('f-hfor'),seg:g('f-hseg'),cat:g('f-hcat'),htype:g('f-htype'),hcount:n('f-hcnt'),fixed:n('f-hfix'),vp:n('f-hvp'),ret:n('f-hret'),incPct:n('f-hinc')};
 }
 function hcCalc(){
-  if(!document.getElementById('f-hcat')) return;
-  const x=hcVals(), a=hcAmounts(x), ex=x.cat==='Existing';
-  document.getElementById('g-hvp').style.display=x.htype==='Employee'?'':'none';
-  document.getElementById('g-hinc').style.display=ex?'':'none';
-  document.getElementById('g-hmon').style.display=ex?'none':'';
-  const what=x.htype==='Consultant'?'professional fee':x.htype==='Trainee'?'stipend':'CTC';
-  document.getElementById('l-hctc').innerHTML=req(ex?`Previous year ${what} — total amount (₹)`:`Annual ${what} — total amount (₹)`);
-  document.getElementById('hc-prev').textContent='₹'+fmt(a.prev)+'L';
-  document.getElementById('hc-sal').textContent='₹'+fmt(a.sal)+'L'; document.getElementById('hc-vp').textContent='₹'+fmt(a.vp)+'L';
-  const t=document.getElementById('hc-total'); t.textContent='₹'+fmt(a.total)+'L'; t.dataset.v=a.total;
-  document.getElementById('hc-formula').textContent=(ex?`Salary = ₹${fmtR(x.ctc)} × (1 + ${fmtR(x.incPct)}%)`:`Salary = ₹${fmtR(x.ctc)} × ${fmtR(x.months)}/12 months`)+(x.htype==='Employee'?` · Total = Salary + VP ₹${fmtR(x.vpRs)}`:'');
-  phaseCalc();
+  if(!document.getElementById('f-hfix')) return;
+  const x=hcVals(), a=hcAmounts(x), R=v=>'₹'+fmtR(Math.round(v));
+  document.getElementById('hc-prev').textContent=R(a.tot0);
+  document.getElementById('hc-sal').textContent=R(a.F1); document.getElementById('hc-vp').textContent=R(a.V1);
+  const t=document.getElementById('hc-total'); t.textContent=R(a.tot1)+' (₹'+fmt(a.total)+'L)'; t.dataset.v=a.total;
+  document.getElementById('hc-formula').textContent=`Increment ${fmtR(x.incPct)}% on Fixed and Variable pay; Retention unchanged`;
 }
 async function saveHC(id){
   const gv=i=>{const el=document.getElementById(i);return el?el.value.trim():''};
-  const owner=isAdmin()?gv('f-owner'):(gv('f-owner')||myOwner()||(CU&&CU.name));
-  const shared=!gv('f-entity'), needCC=deptCCs(gv('f-dept')).length>0;
-  if(!validate([{id:'f-hfor'},{id:'f-payer'},{id:'f-hcnt'},{id:'f-hctc'},...(gv('f-hcat')==='New'?[{id:'f-hmon'}]:[]),...(shared&&usesDist(gv('f-dept'))?[{id:'f-method'}]:[]),...(needCC?[{id:'f-cc'}]:[])])) return false;
-  if(!owner){ showToast('Owner is required.'); return false; }
+  if(!validate([{id:'f-hfor'},{id:'f-hseg'},{id:'f-hcnt'},{id:'f-hfix'}])) return false;
   const x=hcVals(), a=hcAmounts(x);
-  if(x.hcount<=0||x.ctc<=0||(x.cat==='New'&&x.months<=0)){ showToast('Headcount, CTC amount'+(x.cat==='New'?' and months':'')+' must be above zero.'); return false; }
-  if(!phaseOK()||!manualOK()) return false;
-  const data={BudgetYear:gv('f-year'),ITOwner:owner,Payer:gv('f-payer'),DistMethod:distFor(gv('f-dept'),shared,gv('f-method')),CostCenter:gv('f-cc')||null,
-    ForDepartment:gv('f-hfor')||null,HCCategory:x.cat,HCType:x.htype,Band:null,Headcount:x.hcount,MonthlyCTC:x.ctc,VPPercent:0,IncrementPercent:x.cat==='Existing'?x.incPct:0,
-    Months:x.cat==='Existing'?12:x.months,SalaryAmount:a.sal,VPAmount:a.vp,CurBudget:a.total,PrevBudget:a.prev,
-    Nature:'Salary',GroupName:x.htype==='Consultant'?'Consultant':'Salary',SubGroup:`${x.cat} ${x.htype}`,ActivityName:x.htype,
-    Overrides:JSON.stringify(gv('f-entity')?{}:(manualOverrides(a.total)||{})),
+  if(x.hcount<=0||x.fixed<=0){ showToast('Head count and Fixed must be above zero.'); return false; }
+  const data={BudgetYear:gv('f-year'),ITOwner:(CU&&CU.name)||'',Payer:gv('f-payer')||PAYER_OWN,DistMethod:'N/A',CostCenter:gv('f-cc')||null,
+    ForDepartment:x.forDept,Segment:x.seg,HCCategory:x.cat,HCType:x.htype,Band:null,Headcount:x.hcount,
+    MonthlyCTC:x.fixed,FixedRs:x.fixed,VariablePayRs:x.vp,RetentionRs:x.ret,VPPercent:0,IncrementPercent:x.incPct,Months:12,
+    SalaryAmount:a.sal,VPAmount:a.vpL,CurBudget:a.total,PrevBudget:a.prev,
+    Nature:'Salary',GroupName:x.htype==='Consultant'?'Consultant':'Salary',SubGroup:`${x.cat} ${x.htype}`,ActivityName:x.htype,Overrides:'{}',
     ...phaseAmounts(a.total),...wfSaveFields('hc',id)};
   if(id){ const ex=STATE.hc.find(r=>r.id===id); await spPatch(SP_CONFIG.lists.hc,id,data); await logAfterSave('hc',id,ex,data); }
   else { const res=await spPost(SP_CONFIG.lists.hc,data); await logAction('hc',res.Id||res.ID,'Created',''); }
   return true;
 }
+function hcRow(r){ const k=1+(r.incPct||0)/100; return {F:r.fixedRs, V:r.vpRs, Rt:r.retRs, tot0:r.fixedRs+r.vpRs+r.retRs, F1:r.fixedRs*k, V1:r.vpRs*k, tot1:r.fixedRs*k+r.vpRs*k+r.retRs}; }
 function renderHC(){
   const tb=document.getElementById('t-hc'); if(!tb||!CU) return;
-  const L=visibleItems('hc');
-  tb.innerHTML=L.length?L.map(r=>`<tr>
-    <td>${deptCell(r)}${r.forDept?`<div class="gl">for ${esc(r.forDept)}</div>`:''}</td><td style="font-size:11px">${entLabel(r)}</td><td>${esc(r.cat)}</td><td>${esc(r.htype)}</td>
-    <td style="text-align:right">${fmtR(r.hcount)}</td><td style="text-align:right">&#x20B9;${fmtR(r.ctc)}</td><td>${r.cat==='Existing'?fmtR(r.incPct)+'%':'—'}</td><td>${fmtR(r.months)}</td>
-    <td style="text-align:right">&#x20B9;${fmt(r.salAmt)}</td><td style="text-align:right">&#x20B9;${fmt(r.vpAmt)}</td><td style="text-align:right;font-weight:600">&#x20B9;${fmt(r.curBudget)}</td><td style="text-align:right;color:var(--tx2)">&#x20B9;${fmt(r.prevBudget)}</td>
-    <td>${stBadge(r.status)}</td><td>${updCell(r)}</td><td><div style="display:flex;gap:3px">${lineActions('hc',r)}</div></td></tr>`).join('')
-    :`<tr><td colspan="15"><div class="empty">${STATE.hcMissing?'The ITB_Headcount list is missing.':'No headcount budgeted for this year yet.'}</div></td></tr>`;
-  const s=k=>L.reduce((a,r)=>a+(r[k]||0),0);
-  document.getElementById('t-hc-foot').innerHTML=L.length?`<tr style="background:var(--bll);font-weight:700"><td colspan="4">TOTAL</td><td style="text-align:right">${fmtR(s('hcount'))}</td><td style="text-align:right">&#x20B9;${fmtR(s('ctc'))}</td><td colspan="2"></td><td style="text-align:right">&#x20B9;${fmt(s('salAmt'))}</td><td style="text-align:right">&#x20B9;${fmt(s('vpAmt'))}</td><td style="text-align:right">&#x20B9;${fmt(s('curBudget'))}</td><td style="text-align:right">&#x20B9;${fmt(s('prevBudget'))}</td><td colspan="3"></td></tr>`:'';
+  const L=visibleItems('hc'), Rs=v=>'&#x20B9;'+fmtR(Math.round(v||0)), num='style="text-align:right"';
+  tb.innerHTML=L.length?L.map(r=>{const h=hcRow(r);return `<tr>
+    <td><span class="dept-tag">${esc(r.forDept||r.dept)}</span></td><td style="font-size:11px">${entLabel(r)}</td><td>${esc(r.seg||'—')}</td><td>${esc(r.cat)}</td><td>${esc(r.htype)}</td>
+    <td ${num}>${fmtR(r.hcount)}</td><td ${num}>${Rs(h.F)}</td><td ${num}>${Rs(h.V)}</td><td ${num}>${Rs(h.Rt)}</td><td ${num} style="text-align:right;font-weight:600">${Rs(h.tot0)}</td>
+    <td>${fmtR(r.incPct)}%</td><td style="text-align:right;font-weight:600">${Rs(h.tot1)}</td><td ${num}>${Rs(h.F1)}</td><td ${num}>${Rs(h.V1)}</td>
+    <td>${stBadge(r.status)}</td><td>${updCell(r)}</td><td><div style="display:flex;gap:3px">${lineActions('hc',r)}</div></td></tr>`;}).join('')
+    :`<tr><td colspan="17"><div class="empty">${STATE.hcMissing?'The ITB_Headcount list is missing.':'No headcount budgeted for this year yet.'}</div></td></tr>`;
+  const S=f=>L.reduce((a,r)=>a+f(hcRow(r)),0);
+  document.getElementById('t-hc-foot').innerHTML=L.length?`<tr style="background:var(--bll);font-weight:700"><td colspan="5">TOTAL</td><td style="text-align:right">${fmtR(L.reduce((a,r)=>a+r.hcount,0))}</td><td style="text-align:right">${Rs(S(h=>h.F))}</td><td style="text-align:right">${Rs(S(h=>h.V))}</td><td style="text-align:right">${Rs(S(h=>h.Rt))}</td><td style="text-align:right">${Rs(S(h=>h.tot0))}</td><td></td><td style="text-align:right">${Rs(S(h=>h.tot1))}</td><td style="text-align:right">${Rs(S(h=>h.F1))}</td><td style="text-align:right">${Rs(S(h=>h.V1))}</td><td colspan="3"></td></tr>`:'';
 }
 async function exportHC(){
   try{ await loadXLSX(); }catch(e){ showToast(e.message); return; }
-  const cols=['Budget Year','Department','For Department','Cost Center','Entity','Owner','Category','Type','Headcount','Previous Year CTC (Rs)','Increment %','Months','Variable Pay (Rs)','Salary (Rs L)','Variable Pay (Rs L)','Total (Rs L)','Prev FY (Rs L)','Q1 (Rs L)','Q2 (Rs L)','Q3 (Rs L)','Q4 (Rs L)','Status','Justification','Created By','Created On','Updated By','Updated On'];
-  const rows=visibleItems('hc').map(r=>{const q=qOf(r);return [r.year,r.dept,r.forDept,r.cc,r.entity||'Shared',r.owner,r.cat,r.htype,r.hcount,r.ctc,r.incPct,r.months,Math.round(r.vpAmt*100000),r.salAmt,r.vpAmt,r.curBudget,r.prevBudget,q[0],q[1],q[2],q[3],r.status,r.just,r.cBy,dt(r.cAt),r.uBy,dt(r.uAt)];});
+  const cols=['Budget Year','Department','Entity','Segment','Category','Type','HC','Fixed (Rs)','Variable Pay (Rs)','Retention (Rs)','Total (Rs)','Increment %','Total after Increment (Rs)','Fixed after Increment (Rs)','Variable Pay after Increment (Rs)','Status','Created By','Created On','Updated By','Updated On'];
+  const rows=visibleItems('hc').map(r=>{const h=hcRow(r);return [r.year,r.forDept||r.dept,r.entity||'Shared',r.seg,r.cat,r.htype,r.hcount,h.F,h.V,h.Rt,Math.round(h.tot0),r.incPct,Math.round(h.tot1),Math.round(h.F1),Math.round(h.V1),r.status,r.cBy,dt(r.cAt),r.uBy,dt(r.uAt)];});
   xlSave(rows,cols,`Headcount & Salary ${STATE.activeYear} - ${new Date().toISOString().slice(0,10)}.xlsx`,'Headcount');
 }
 
@@ -2453,8 +2470,7 @@ async function loadXLSX(){
 const XL={
   opexup:{name:'OPEX Budget Lines',req:['Budget Year','Department','Expense Type','Amount (Rs L)'],
     cols:['Budget Year','Department','Sub Department','Cost Center','Owner','Entity (blank = shared)','Expense Type','Sub Group','Budget Item','Description','For Whom','Distribution Method','Amount (Rs L)','Status']},
-  hcup:{name:'Headcount Lines',req:['Budget Year','Department','Owner','Category','Type','Headcount','Salary (Rs)'],
-    cols:['Budget Year','Department','For Department','Cost Center','Owner','Entity (blank = shared)','Category','Type','Headcount','Salary (Rs)','Variable Pay (Rs)','For Whom','Distribution Method','Status']},
+  hcup:{name:'Headcount Lines',req:['Budget Year','Department','Segment','Category','Type','HC','Fixed (Rs)'],cols:['Budget Year','Department','Entity','Segment','Category','Type','HC','Fixed (Rs)','Variable Pay (Rs)','Retention (Rs)','Increment %','Status']},
   dept:{name:'Department Master',cols:['Cost Center','Department','HOD Name','HOD Email','Approval Required (Y/N)','Active (Y/N)','Distribution (Y/N)'],
     sample:[['1007GMIT','IT','','','N','Y','Y'],['1007HRCORP','Corporate HR','','','Y','Y','Y']]},
   master:{name:'Expense Master',cols:['Expense Type','Expense Type GL','Sub Group','Sub Group GL','Budget Item','Budget Item GL','Department (blank = all)','Active (Y/N)','Nature','Budget Level'],
@@ -2489,26 +2505,50 @@ async function exportLines(type){
   const rows=visibleItems(type).map(r=>{const c=STATE.ccs.find(x=>norm(x.cc)===norm(r.cc))||{};const q=qOf(r);return [r.budgetId||'',r.year,r.dept,r.subDept||'',r.cc||'',c.hodName||'',r.entity||'Shared',r.owner,natureOf(r),r.group,r.etGL,r.sub,r.sgGL,r.activity,r.itemGL,r.desc,r.qty,r.unit,r.persons,r.factor,r.rate,r.stdRate,r.payer,r.entity?'Direct':(METHOD_LABEL[r.method]||r.method),r.prevBudget,r.curBudget,q[0],q[1],q[2],q[3],r.status,r.just,r.buBy,r.cfoBy,r.cBy,dt(r.cAt),r.uBy,dt(r.uAt)];});
   xlSave(rows,cols,`${type.toUpperCase()} ${STATE.activeYear} - ${new Date().toISOString().slice(0,10)}.xlsx`,type.toUpperCase());
 }
-function prevYearOf(fy){ const L=STATE.budgetYears.slice().sort(), i=L.indexOf(fy); return i>0?L[i-1]:''; }
+function isRefYear(y){ return /\s(Actual|Estimate)$/i.test(String(y||'')); }
+function baseYear(y){ return String(y||'').replace(/\s(Actual|Estimate)$/i,''); }
+function visYears(){ return STATE.budgetYears.filter(y=>!isRefYear(y)||isAdmin()); }
+function prevYearOf(fy){ const L=STATE.budgetYears.filter(y=>!isRefYear(y)).sort(), i=L.indexOf(baseYear(fy)); return i>0?L[i-1]:''; }
 function lineTemplate(kind){
   const t=XL[kind], fy=prevYearOf(STATE.activeYear)||STATE.activeYear;
   const d=activeDepts().find(x=>x.ccs&&x.ccs.length)||{name:'',ccs:[]}, cc=(d.ccs[0]||{}).cc||'', hod=(d.ccs[0]||{}).hodName||'';
   const m=masterFor(d.name)[0]||{et:'',sg:'',item:''};
   const sample=kind==='opexup'?[[fy,d.name,'',cc,hod,'',m.et,'','','',PAYER_OWN,'',12.5,'Approved']]
-    :[[fy,d.name,d.name,cc,hod,'','Existing','Employee',5,6000000,600000,PAYER_OWN,'','Approved']];
+    :[[fy,d.name,'','Corporate','Existing','Employee',5,6000000,600000,0,10,'Approved']];
   const wb=XLSX.utils.book_new();
   const ws=XLSX.utils.aoa_to_sheet([t.cols,...sample]); ws['!cols']=t.cols.map(c=>({wch:Math.max(14,c.length+2)}));
   XLSX.utils.book_append_sheet(wb,ws,kind==='opexup'?'OPEX':'Headcount');
   const notes=kind==='opexup'
     ?[['Column','How to fill'],['Budget Year','e.g. '+fy+' (must exist in the app)'],['Department / Cost Center','As in the Department master (see Departments sheet). Cost center can be blank if the department has only one'],['Sub Department','IT only: '+IT_SUBDEPTS.join(', ')],['Owner','Person responsible for the line; blank = the person uploading'],['Entity','Entity name for a direct line; leave blank for a shared line'],['Expense Type / Sub Group / Budget Item','Exactly as in the Budget items sheet. IT uses all three; other departments use Expense Type + Budget Item (Sub Group optional, e.g. Domestic / International for Travel)'],['For Whom',PAYER_OWN+' (default) or Business'],['Distribution Method','Only for shared lines of departments flagged for distribution: SAP or HR. Set a manual %/amount split later by editing the line'],['Amount (Rs L)','Budget amount in Rs lakhs'],['Status','Approved (default) or Draft']]
-    :[['Column','How to fill'],['Budget Year','e.g. '+fy],['Department / Cost Center / Owner / Entity','As for OPEX (HR department)'],['For Department','Department whose salary this is (blank = the HR department)'],['Category','Existing or New'],['Type','Employee, Consultant or Trainee'],['Headcount','Number of heads in the line'],['Salary (Rs)','Total annual salary amount in Rs (excluding variable pay)'],['Variable Pay (Rs)','Total variable pay amount in Rs (employees only)'],['For Whom',PAYER_OWN+' (default) or Business'],['Distribution Method','SAP or HR for shared lines of distribution departments'],['Status','Approved (default) or Draft']];
+    :[['Column','How to fill'],['Budget Year','e.g. '+fy+' (Admin can also use the Actual / Estimate years)'],['Department','Department whose salary this is (see Departments sheet)'],['Entity','Entity name (see Entities sheet); blank = shared'],['Segment','Corporate or Non Corporate'],['Category','Existing or New'],['Type','Employee, Consultant or Trainee'],['HC','Head count in the line'],['Fixed (Rs)','Total fixed salary for the line, before increment'],['Variable Pay (Rs)','Total variable pay, before increment'],['Retention (Rs)','Total retention amount (no increment applied)'],['Increment %','Applied to Fixed and Variable Pay'],['Status','Approved (default) or Draft'],['Calculated','Total = Fixed + VP + Retention; after increment = Fixed x (1+%) + VP x (1+%) + Retention']];
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(notes),'Instructions');
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Department','Cost Center','HOD','Distribution'],...STATE.ccs.filter(c=>c.active!==false).sort((a,b)=>(a.name+a.cc).localeCompare(b.name+b.cc)).map(c=>[c.name,c.cc,c.hodName,c.dist?'Y':'N'])]),'Departments');
   if(kind==='opexup') XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Level','Expense Type','Sub Group','Budget Item','GL','Nature','Departments (blank = all)'],...STATE.master.filter(x=>x.active&&!isHCItem(x)).sort((a,b)=>((a.level?'1':'0')+a.et+a.sg+a.item).localeCompare((b.level?'1':'0')+b.et+b.sg+b.item)).map(x=>[x.level?'Other departments':'IT',x.et,x.sg,x.item,x.itemGL,x.nature,x.dept])]),'Budget items');
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Entity'],...activeEntities().map(e=>[e.name])]),'Entities');
   XLSX.writeFile(wb,`${t.name} - Upload Template.xlsx`);
 }
+function planHCUpload(data){
+  const plan=[], num=v=>parseFloat(String(v).replace(/[,₹\s]/g,'')), r6=v=>Math.round(v*1e6)/1e6, cols=XL.hcup.cols;
+  const home=hcHomeDept({}), cc=(deptCCs(home)[0]||{}).cc||null;
+  data.forEach(({row,v})=>{ const g=c=>v[cols.indexOf(c)]||'';
+    const fy=g('Budget Year'), dObj=STATE.depts.find(x=>norm(x.name)===norm(g('Department'))), entName=g('Entity'), ent=entName?activeEntities().find(e=>norm(e.name)===norm(entName)):null;
+    const seg=['Corporate','Non Corporate'].find(x=>norm(x)===norm(g('Segment')))||'', cat=['Existing','New'].find(x=>norm(x)===norm(g('Category')))||'', ht=['Employee','Consultant','Trainee'].find(x=>norm(x)===norm(g('Type')))||'';
+    const hc=num(g('HC')), F=num(g('Fixed (Rs)')), V=num(g('Variable Pay (Rs)'))||0, Rt=num(g('Retention (Rs)'))||0, inc=num(g('Increment %'))||0;
+    const st=!g('Status')||norm(g('Status'))==='approved'?ST.ok:norm(g('Status'))==='draft'?ST.draft:null;
+    const err=!fy?'Budget Year is required':!STATE.budgetYears.includes(fy)?`Budget Year "${fy}" is not set up`:!dObj?`Department "${g('Department')}" is not in the department master`
+      :(entName&&!ent)?`Entity "${entName}" not found`:!seg?'Segment must be Corporate or Non Corporate':!cat?'Category must be Existing or New':!ht?'Type must be Employee, Consultant or Trainee'
+      :(isNaN(hc)||hc<=0)?'HC must be above 0':(isNaN(F)||F<=0)?'Fixed (Rs) must be above 0':!st?'Status must be Approved or Draft':'';
+    const a=hcAmounts({fixed:F||0,vp:V,ret:Rt,incPct:inc});
+    plan.push({row,op:err?'error':'new',err,label:`${fy} · ${g('Department')} · ${cat} ${ht} × ${g('HC')} · ₹${fmt(a.total)}L`,
+      payload:{BudgetYear:fy,Department:home,CostCenter:cc,ITOwner:CU.name,EntityName:ent?ent.name:null,Payer:PAYER_OWN,DistMethod:'N/A',LineStatus:st,Justification:'Uploaded from Excel',Overrides:'{}',
+        ForDepartment:dObj?dObj.name:null,Segment:seg,HCCategory:cat,HCType:ht,Band:null,Headcount:hc,MonthlyCTC:F,FixedRs:F,VariablePayRs:V,RetentionRs:Rt,VPPercent:0,IncrementPercent:inc,Months:12,
+        SalaryAmount:a.sal,VPAmount:a.vpL,CurBudget:a.total,PrevBudget:a.prev,Nature:'Salary',GroupName:ht==='Consultant'?'Consultant':'Salary',SubGroup:`${cat} ${ht}`,ActivityName:ht,
+        ...Object.fromEntries([1,2,3,4].map(i=>['PhaseQ'+i,r6(a.total/4)]))}});
+  });
+  return plan;
+}
 function planLines(kind,data){
+  if(kind==='hcup') return planHCUpload(data);
   const plan=[], num=v=>parseFloat(String(v).replace(/[,₹\s]/g,'')), r6=v=>Math.round(v*1e6)/1e6;
   const stOf=v=>{ const x=norm(v); if(!x||x==='approved') return ST.ok; if(x==='draft') return ST.draft; return null; };
   data.forEach(({row,v})=>{
