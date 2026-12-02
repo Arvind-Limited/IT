@@ -2386,12 +2386,13 @@ function renderNatureTab(){
 }
 
 /* ---------- Headcount & salary ---------- */
-// Inputs per line (Rs, totals for the line): this year's Fixed, Variable pay, Retention, and next year's Fixed and Variable pay after increment.
-// Total = Fixed + VP + Retention; Total after increment = Fixed' + VP' + Retention; Increment % = (Fixed'+VP') / (Fixed+VP) - 1
+// Inputs per line (Rs, totals for the line): this year's Fixed, Variable pay, Retention, the Increment %, and the Fixed / Variable pay after increment (entered manually).
+// Check: Fixed' + VP' must equal (Fixed + VP) x (1 + Increment %) within 0.5%. Total after increment = Fixed' + VP' + Retention.
 function hcAmounts(x){
   const F1=x.fixed1!=null?x.fixed1:x.fixed*(1+(x.incPct||0)/100), V1=x.vp1!=null?x.vp1:x.vp*(1+(x.incPct||0)/100), r6=v=>Math.round(v*1e6)/1e6;
-  const inc=(x.fixed+x.vp)>0?Math.round(((F1+V1)/(x.fixed+x.vp)-1)*10000)/100:0;
-  return {tot0:x.fixed+x.vp+x.ret, F1, V1, inc, tot1:F1+V1+x.ret,
+  const inc=x.incPct!=null&&!isNaN(x.incPct)?x.incPct:((x.fixed+x.vp)>0?Math.round(((F1+V1)/(x.fixed+x.vp)-1)*10000)/100:0);
+  const expected=(x.fixed+x.vp)*(1+inc/100), diff=F1+V1-expected, ok=Math.abs(diff)<=Math.max(100,expected*0.005);
+  return {tot0:x.fixed+x.vp+x.ret, F1, V1, inc, expected, diff, ok, tot1:F1+V1+x.ret,
     sal:r6((F1+x.ret)/1e5), vpL:r6(V1/1e5), total:r6((F1+V1+x.ret)/1e5), prev:r6((x.fixed+x.vp+x.ret)/1e5)};
 }
 function hcHomeDept(d){ return d&&d.dept&&isHRDept(d.dept)?d.dept:(hrDepts().find(x=>x===myDept())||hrDepts()[0]||myDept()); }
@@ -2411,28 +2412,34 @@ function hcForm(d){
     ${money('f-hfix',req('Fixed — this year (₹)'),d.fixedRs)}
     ${money('f-hvp','Variable pay — this year (₹)',d.vpRs)}
     ${money('f-hret','Retention — this year (₹)',d.retRs)}
+    <div class="fg"><label>${req('Increment (%)')}</label><input id="f-hinc" type="number" min="0" max="100" step="0.01" value="${d.incPct??''}" oninput="hcCalc()" placeholder="e.g. 10"></div>
     ${money('f-hfix1',req('Fixed after increment (₹)'),d.fixed1Rs)}
     ${money('f-hvp1','Variable pay after increment (₹)',d.vp1Rs)}
   </div>
-  <div class="hc-calc"><div>Total — this year<b id="hc-prev">₹0</b></div><div>Increment %<b id="hc-inc">0%</b></div><div>Total after increment<b id="hc-total" data-v="0">₹0</b></div><div id="hc-formula" style="align-self:center;color:var(--tx2)"></div></div>
+  <div class="hc-calc"><div>Total — this year<b id="hc-prev">₹0</b></div><div>Expected Fixed + VP after increment<b id="hc-inc">₹0</b></div><div>Total after increment<b id="hc-total" data-v="0">₹0</b></div><div id="hc-formula" style="align-self:center;color:var(--tx2)"></div></div>
   ${statusNote(d)}`;
 }
 function hcVals(){
   const g=i=>document.getElementById(i).value, n=i=>parseFloat(g(i))||0;
-  return {forDept:g('f-hfor'),seg:g('f-hseg'),cat:g('f-hcat'),htype:g('f-htype'),hcount:n('f-hcnt'),fixed:n('f-hfix'),vp:n('f-hvp'),ret:n('f-hret'),fixed1:n('f-hfix1'),vp1:n('f-hvp1')};
+  return {forDept:g('f-hfor'),seg:g('f-hseg'),cat:g('f-hcat'),htype:g('f-htype'),hcount:n('f-hcnt'),fixed:n('f-hfix'),vp:n('f-hvp'),ret:n('f-hret'),fixed1:n('f-hfix1'),vp1:n('f-hvp1'),incPct:g('f-hinc')===''?NaN:n('f-hinc')};
 }
 function hcCalc(){
   if(!document.getElementById('f-hfix')) return;
   const x=hcVals(), a=hcAmounts(x), R=v=>'₹'+fmtR(Math.round(v));
-  document.getElementById('hc-prev').textContent=R(a.tot0); document.getElementById('hc-inc').textContent=fmtR(a.inc)+'%';
+  document.getElementById('hc-prev').textContent=R(a.tot0); document.getElementById('hc-inc').textContent=R(a.expected);
   const t=document.getElementById('hc-total'); t.textContent=R(a.tot1)+' (₹'+fmt(a.total)+'L)'; t.dataset.v=a.total;
-  document.getElementById('hc-formula').textContent='Total after increment = Fixed after increment + Variable pay after increment + Retention';
+  const f=document.getElementById('hc-formula'), entered=x.fixed1||x.vp1;
+  f.innerHTML=!entered||isNaN(x.incPct)?'Enter the Increment % and the amounts after increment. Fixed + VP after increment must equal (Fixed + VP) × (1 + Increment %).'
+    :a.ok?`<span style="color:var(--gn);font-weight:600">✓ Matches ${fmtR(x.incPct)}% increment</span>`
+    :`<span style="color:var(--rd);font-weight:600">✗ Fixed + VP after increment is ${R(x.fixed1+x.vp1)}; at ${fmtR(x.incPct)}% it should be ${R(a.expected)} (difference ${a.diff>0?'+':'−'}${R(Math.abs(a.diff))})</span>`;
+  ['f-hfix1','f-hvp1'].forEach(i=>document.getElementById(i).classList.toggle('err',!!entered&&!isNaN(x.incPct)&&!a.ok));
 }
 async function saveHC(id){
   const gv=i=>{const el=document.getElementById(i);return el?el.value.trim():''};
-  if(!validate([{id:'f-hfor'},{id:'f-hseg'},{id:'f-hcnt'},{id:'f-hfix1'}])) return false;
+  if(!validate([{id:'f-hfor'},{id:'f-hseg'},{id:'f-hcnt'},{id:'f-hfix'},{id:'f-hinc'},{id:'f-hfix1'}])) return false;
   const x=hcVals(), a=hcAmounts(x);
   if(x.hcount<=0||x.fixed1<=0){ showToast('Head count and Fixed after increment must be above zero.'); return false; }
+  if(!a.ok){ showToast(`Fixed + Variable pay after increment should be ₹${fmtR(Math.round(a.expected))} for a ${fmtR(x.incPct)}% increment — please correct.`); return false; }
   const data={BudgetYear:gv('f-year'),ITOwner:(CU&&CU.name)||'',Payer:gv('f-payer')||PAYER_OWN,DistMethod:'N/A',CostCenter:gv('f-cc')||null,
     ForDepartment:x.forDept,Segment:x.seg,HCCategory:x.cat,HCType:x.htype,Band:null,Headcount:x.hcount,
     MonthlyCTC:x.fixed,FixedRs:x.fixed,VariablePayRs:x.vp,RetentionRs:x.ret,FixedAfterRs:x.fixed1,VPAfterRs:x.vp1,VPPercent:0,IncrementPercent:a.inc,Months:12,
@@ -2471,7 +2478,7 @@ async function loadXLSX(){
 const XL={
   opexup:{name:'OPEX Budget Lines',req:['Budget Year','Department','Expense Type','Amount (Rs L)'],
     cols:['Budget Year','Department','Sub Department','Cost Center','Owner','Entity (blank = shared)','Expense Type','Sub Group','Budget Item','Description','For Whom','Distribution Method','Amount (Rs L)','Status']},
-  hcup:{name:'Headcount Lines',req:['Budget Year','Department','Segment','Category','Type','HC','Fixed after Increment (Rs)'],cols:['Budget Year','Department','Entity','Segment','Category','Type','HC','Fixed (Rs)','Variable Pay (Rs)','Retention (Rs)','Fixed after Increment (Rs)','Variable Pay after Increment (Rs)','Status']},
+  hcup:{name:'Headcount Lines',req:['Budget Year','Department','Segment','Category','Type','HC','Fixed (Rs)','Increment %','Fixed after Increment (Rs)'],cols:['Budget Year','Department','Entity','Segment','Category','Type','HC','Fixed (Rs)','Variable Pay (Rs)','Retention (Rs)','Increment %','Fixed after Increment (Rs)','Variable Pay after Increment (Rs)','Status']},
   dept:{name:'Department Master',cols:['Cost Center','Department','HOD Name','HOD Email','Approval Required (Y/N)','Active (Y/N)','Distribution (Y/N)'],
     sample:[['1007GMIT','IT','','','N','Y','Y'],['1007HRCORP','Corporate HR','','','Y','Y','Y']]},
   master:{name:'Expense Master',cols:['Expense Type','Expense Type GL','Sub Group','Sub Group GL','Budget Item','Budget Item GL','Department (blank = all)','Active (Y/N)','Nature','Budget Level'],
@@ -2515,13 +2522,13 @@ function lineTemplate(kind){
   const d=activeDepts().find(x=>x.ccs&&x.ccs.length)||{name:'',ccs:[]}, cc=(d.ccs[0]||{}).cc||'', hod=(d.ccs[0]||{}).hodName||'';
   const m=masterFor(d.name)[0]||{et:'',sg:'',item:''};
   const sample=kind==='opexup'?[[fy,d.name,'',cc,hod,'',m.et,'','','',PAYER_OWN,'',12.5,'Approved']]
-    :[[fy,d.name,'','Corporate','Existing','Employee',5,6000000,600000,100000,6600000,660000,'Approved']];
+    :[[fy,d.name,'','Corporate','Existing','Employee',5,6000000,600000,100000,10,6600000,660000,'Approved']];
   const wb=XLSX.utils.book_new();
   const ws=XLSX.utils.aoa_to_sheet([t.cols,...sample]); ws['!cols']=t.cols.map(c=>({wch:Math.max(14,c.length+2)}));
   XLSX.utils.book_append_sheet(wb,ws,kind==='opexup'?'OPEX':'Headcount');
   const notes=kind==='opexup'
     ?[['Column','How to fill'],['Budget Year','e.g. '+fy+' (must exist in the app)'],['Department / Cost Center','As in the Department master (see Departments sheet). Cost center can be blank if the department has only one'],['Sub Department','IT only: '+IT_SUBDEPTS.join(', ')],['Owner','Person responsible for the line; blank = the person uploading'],['Entity','Entity name for a direct line; leave blank for a shared line'],['Expense Type / Sub Group / Budget Item','Exactly as in the Budget items sheet. IT uses all three; other departments use Expense Type + Budget Item (Sub Group optional, e.g. Domestic / International for Travel)'],['For Whom',PAYER_OWN+' (default) or Business'],['Distribution Method','Only for shared lines of departments flagged for distribution: SAP or HR. Set a manual %/amount split later by editing the line'],['Amount (Rs L)','Budget amount in Rs lakhs'],['Status','Approved (default) or Draft']]
-    :[['Column','How to fill'],['Budget Year','e.g. '+fy+' (Admin can also use the Actual / Estimate years)'],['Department','Department whose salary this is (see Departments sheet)'],['Entity','Entity name (see Entities sheet); blank = shared'],['Segment','Corporate or Non Corporate'],['Category','Existing or New'],['Type','Employee, Consultant or Trainee'],['HC','Head count in the line'],['Fixed (Rs)','This year total fixed salary for the line'],['Variable Pay (Rs)','This year total variable pay'],['Retention (Rs)','This year total retention'],['Fixed after Increment (Rs)','Budget-year fixed salary after increment (required)'],['Variable Pay after Increment (Rs)','Budget-year variable pay after increment'],['Status','Approved (default) or Draft'],['Calculated','Total = Fixed + VP + Retention; Total after increment = Fixed after + VP after + Retention; Increment % = (Fixed after + VP after) / (Fixed + VP) - 1']];
+    :[['Column','How to fill'],['Budget Year','e.g. '+fy+' (Admin can also use the Actual / Estimate years)'],['Department','Department whose salary this is (see Departments sheet)'],['Entity','Entity name (see Entities sheet); blank = shared'],['Segment','Corporate or Non Corporate'],['Category','Existing or New'],['Type','Employee, Consultant or Trainee'],['HC','Head count in the line'],['Fixed (Rs)','This year total fixed salary for the line'],['Variable Pay (Rs)','This year total variable pay'],['Retention (Rs)','This year total retention'],['Increment %','Increment % (required)'],['Fixed after Increment (Rs)','Budget-year fixed salary after increment (required); Fixed after + VP after must equal (Fixed + VP) x (1 + Increment %)'],['Variable Pay after Increment (Rs)','Budget-year variable pay after increment'],['Status','Approved (default) or Draft'],['Calculated','Total = Fixed + VP + Retention; Total after increment = Fixed after + VP after + Retention; Increment % = (Fixed after + VP after) / (Fixed + VP) - 1']];
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(notes),'Instructions');
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Department','Cost Center','HOD','Distribution'],...STATE.ccs.filter(c=>c.active!==false).sort((a,b)=>(a.name+a.cc).localeCompare(b.name+b.cc)).map(c=>[c.name,c.cc,c.hodName,c.dist?'Y':'N'])]),'Departments');
   if(kind==='opexup') XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Level','Expense Type','Sub Group','Budget Item','GL','Nature','Departments (blank = all)'],...STATE.master.filter(x=>x.active&&!isHCItem(x)).sort((a,b)=>((a.level?'1':'0')+a.et+a.sg+a.item).localeCompare((b.level?'1':'0')+b.et+b.sg+b.item)).map(x=>[x.level?'Other departments':'IT',x.et,x.sg,x.item,x.itemGL,x.nature,x.dept])]),'Budget items');
@@ -2534,12 +2541,13 @@ function planHCUpload(data){
   data.forEach(({row,v})=>{ const g=c=>v[cols.indexOf(c)]||'';
     const fy=g('Budget Year'), dObj=STATE.depts.find(x=>norm(x.name)===norm(g('Department'))), entName=g('Entity'), ent=entName?activeEntities().find(e=>norm(e.name)===norm(entName)):null;
     const seg=['Corporate','Non Corporate'].find(x=>norm(x)===norm(g('Segment')))||'', cat=['Existing','New'].find(x=>norm(x)===norm(g('Category')))||'', ht=['Employee','Consultant','Trainee'].find(x=>norm(x)===norm(g('Type')))||'';
-    const hc=num(g('HC')), F=num(g('Fixed (Rs)')), V=num(g('Variable Pay (Rs)'))||0, Rt=num(g('Retention (Rs)'))||0, F1=num(g('Fixed after Increment (Rs)')), V1=num(g('Variable Pay after Increment (Rs)'))||0;
+    const hc=num(g('HC')), F=num(g('Fixed (Rs)')), V=num(g('Variable Pay (Rs)'))||0, Rt=num(g('Retention (Rs)'))||0, inc=num(g('Increment %')), F1=num(g('Fixed after Increment (Rs)')), V1=num(g('Variable Pay after Increment (Rs)'))||0;
     const st=!g('Status')||norm(g('Status'))==='approved'?ST.ok:norm(g('Status'))==='draft'?ST.draft:null;
-    const err=!fy?'Budget Year is required':!STATE.budgetYears.includes(fy)?`Budget Year "${fy}" is not set up`:!dObj?`Department "${g('Department')}" is not in the department master`
+    let err=!fy?'Budget Year is required':!STATE.budgetYears.includes(fy)?`Budget Year "${fy}" is not set up`:!dObj?`Department "${g('Department')}" is not in the department master`
       :(entName&&!ent)?`Entity "${entName}" not found`:!seg?'Segment must be Corporate or Non Corporate':!cat?'Category must be Existing or New':!ht?'Type must be Employee, Consultant or Trainee'
-      :(isNaN(hc)||hc<=0)?'HC must be above 0':(isNaN(F1)||F1<=0)?'Fixed after Increment (Rs) must be above 0':!st?'Status must be Approved or Draft':'';
-    const a=hcAmounts({fixed:F||0,vp:V||0,ret:Rt,fixed1:F1||0,vp1:V1});
+      :(isNaN(hc)||hc<=0)?'HC must be above 0':(isNaN(F)||F<=0)?'Fixed (Rs) must be above 0':isNaN(inc)?'Increment % is required':(isNaN(F1)||F1<=0)?'Fixed after Increment (Rs) must be above 0':!st?'Status must be Approved or Draft':'';
+    const a=hcAmounts({fixed:F||0,vp:V||0,ret:Rt,fixed1:F1||0,vp1:V1,incPct:isNaN(inc)?NaN:inc});
+    if(!err&&!a.ok) err=`Fixed + VP after increment should be Rs ${fmtR(Math.round(a.expected))} for a ${fmtR(inc)}% increment (file has Rs ${fmtR(Math.round(F1+V1))})`;
     plan.push({row,op:err?'error':'new',err,label:`${fy} · ${g('Department')} · ${cat} ${ht} × ${g('HC')} · ₹${fmt(a.total)}L`,
       payload:{BudgetYear:fy,Department:home,CostCenter:cc,ITOwner:CU.name,EntityName:ent?ent.name:null,Payer:PAYER_OWN,DistMethod:'N/A',LineStatus:st,Justification:'Uploaded from Excel',Overrides:'{}',
         ForDepartment:dObj?dObj.name:null,Segment:seg,HCCategory:cat,HCType:ht,Band:null,Headcount:hc,MonthlyCTC:F||0,FixedRs:F||0,VariablePayRs:V||0,RetentionRs:Rt,FixedAfterRs:F1,VPAfterRs:V1,VPPercent:0,IncrementPercent:a.inc,Months:12,
